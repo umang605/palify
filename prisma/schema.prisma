@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ProfileType {
+  CREATOR
+  CAREER
+  BUSINESS
+}
+
+enum PlanType {
+  FREE
+  CORE
+  CREATOR_PLUS
+  CAREER_PLUS
+  BUSINESS_PLUS
+}
+
+model User {
+  id             String       @id @default(cuid())
+  name           String
+  email          String       @unique
+  password       String?
+  image          String?
+  profileType    ProfileType?
+  plan           PlanType     @default(FREE)
+  ppBalance      Int          @default(100)
+  ppTotal        Int          @default(100)
+  streakDays     Int          @default(0)
+  streakLastAt   DateTime?
+  level          Int          @default(1)
+  monthlyPP      Int          @default(0)
+  isMonetized    Boolean      @default(false)
+  onboardingDone Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+
+  challenges     UserChallenge[]
+  levelProgress  LevelProgress[]
+  ppTransactions PPTransaction[]
+}
+
+model Challenge {
+  id          String       @id @default(cuid())
+  title       String
+  description String
+  profileType ProfileType?
+  targetValue Int
+  metric      String
+  rewardPP    Int
+  level       Int
+  isMonthly   Boolean      @default(false)
+
+  userChallenges UserChallenge[]
+}
+
+model UserChallenge {
+  id          String    @id @default(cuid())
+  userId      String
+  challengeId String
+  progress    Int       @default(0)
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  monthKey    String?
+
+  user      User      @relation(fields: [userId], references: [id])
+  challenge Challenge @relation(fields: [challengeId], references: [id])
+
+  @@unique([userId, challengeId, monthKey])
+}
+
+model LevelConfig {
+  level      Int  @id
+  ppRequired Int
+  rewardPP   Int
+  tasks      Json
+}
+
+model LevelProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  level       Int
+  taskKey     String
+  completedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, level, taskKey])
+}
+
+model PPTransaction {
+  id        String   @id @default(cuid())
+  userId    String
+  delta     Int
+  reason    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model LeaderboardSnapshot {
+  id        String   @id @default(cuid())
+  monthKey  String
+  userId    String
+  rank      Int
+  ppEarned  Int
+  paidOut   Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([monthKey, userId])
+}
+
+model CashoutRequest {
+  id        String   @id @default(cuid())
+  userId    String
+  ppAmount  Int
+  inrAmount Float
+  upiId     String
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now())
+}
+
+model OnboardingTask {
+  id          String   @id @default(cuid())
+  userId      String
+  taskKey     String
+  completedAt DateTime @default(now())
+
+  @@unique([userId, taskKey])
+}
